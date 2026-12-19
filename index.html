@@ -74,8 +74,15 @@ Object.entries(ASSET_MANIFEST).forEach(([name,src])=>{const im=new Image();
   if(assetsLoaded>=Object.keys(ASSET_MANIFEST).length){assetsReady=true;document.getElementById('loading').textContent='素材載入失敗：'+assetErrors.join('、')}};
  im.src=src});
 const TW=64,TH=32,GW=26,GH=20;
-const iso=(gx,gy)=>({x:W/2+(gx-gy)*TW/2,y:70+(gx+gy)*TH/2});
-const uniso=(px,py)=>{let a=(px-W/2)/(TW/2),b=(py-70)/(TH/2);return{x:(a+b)/2,y:(b-a)/2}};
+// 固定視野相機（項目1）：人物顯示大小固定（TW/TH 與影格尺寸不隨視窗縮放），相機平滑跟隨玩家置中；UI 為 DOM 固定不裁切
+const CAM={x:0,y:0};let camInit=false;
+const isoRaw=(gx,gy)=>({x:W/2+(gx-gy)*TW/2,y:70+(gx+gy)*TH/2});
+const iso=(gx,gy)=>{let c=isoRaw(gx,gy);return{x:c.x-CAM.x,y:c.y-CAM.y}};
+const uniso=(px,py)=>{let a=((px+CAM.x)-W/2)/(TW/2),b=((py+CAM.y)-70)/(TH/2);return{x:(a+b)/2,y:(b-a)/2}};
+function camTarget(){let c=isoRaw(P.x,P.y);return{x:c.x-W/2,y:c.y-H*.55}}
+function updateCamera(dt){let t=camTarget();if(!camInit){CAM.x=t.x;CAM.y=t.y;camInit=true;return}
+ let k=dt>0?1-Math.exp(-6*dt):1;CAM.x+=(t.x-CAM.x)*k;CAM.y+=(t.y-CAM.y)*k;
+ if(Math.hypot(t.x-CAM.x,t.y-CAM.y)>600){CAM.x=t.x;CAM.y=t.y}} // 死亡重生等瞬移直接吸附，不長距離滑動
 const solid=new Set();const key=(a,b)=>a+','+b;
 for(let i=10;i<=15;i++)for(let j=4;j<=8;j++)solid.add(key(i,j));
 [[9,9],[16,9],[9,10],[17,7],[5,5],[20,6],[4,14],[21,14],[7,16],[18,16]].forEach(p=>solid.add(key(p[0],p[1])));
@@ -103,7 +110,9 @@ const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
  if(e.key.toLowerCase()=='e')tryShop()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let targetMark=null,pendingShop=false,queuedClick=null;
-cv.onclick=e=>{initAudio();if(P.atk>0){queuedClick={x:e.clientX,y:e.clientY};toast('攻擊結束後移動');return}handleClick(e.clientX,e.clientY)};
+cv.onclick=e=>{initAudio();if(P.atk>0){ // 排隊點擊存意圖（狼/商人/地面世界座標），相機移動後不偏移
+  queuedClick=wolfHit(e.clientX,e.clientY)?{kind:'wolf'}:npcHit(e.clientX,e.clientY)?{kind:'npc'}:{kind:'ground',g:uniso(e.clientX,e.clientY)};
+  toast('攻擊結束後移動');return}handleClick(e.clientX,e.clientY)};
 // 點擊判定（12:48）：以螢幕繪製範圍判定本體/名稱/血條，不再只認腳下格子
 // 野狼 drawWolf：本體 128x96（中心 iso，頂 y-88）、名稱牌 x±30 y-104..-84、血條 x±34 y-82..-74
 // 商人 drawChar：本體高112寬約57（頂 y-108）、名稱牌 x±38 y-140..-120
@@ -240,7 +249,10 @@ function updateDrop(){let picked=false;
  if(picked){sfxPickup();refreshBag()}}
 function update(dt){if(P.atk>0){P.atk=Math.max(0,P.atk-dt*1.9);P.moving=false;
   if(!P.atkHitDone&&Math.floor((1-P.atk)*8)>=4)resolveHit();
-  if(P.atk<=0&&queuedClick){let q=queuedClick;queuedClick=null;handleClick(q.x,q.y)}}
+  if(P.atk<=0&&queuedClick){let q=queuedClick;queuedClick=null;
+   if(q.kind=='wolf'){let c=iso(WOLF.x,WOLF.y);handleClick(c.x,c.y-40)}
+   else if(q.kind=='npc'){let c=iso(NPC.x,NPC.y);handleClick(c.x,c.y-50)}
+   else{let c=iso(q.g.x,q.g.y);handleClick(c.x,c.y)}}}
  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(P.atk>0){/* 攻擊鎖定：不移動、不轉向 */}
  else if(dx||dy){P.path=[];pendingShop=false;pendingWolf=false;let m=Math.hypot(dx,dy);
@@ -249,7 +261,7 @@ function update(dt){if(P.atk>0){P.atk=Math.max(0,P.atk-dt*1.9);P.moving=false;
  else if(P.atk>0){P.moving=false}
  else if(P.path.length){let t=P.path[0],vx=t[0]-P.x,vy=t[1]-P.y,d=Math.hypot(vx,vy);if(d<.08)P.path.shift();else move(vx/d,vy/d,dt)}
  else P.moving=false;
- P.anim+=dt;if(P.moving)P.phase+=dt*10;
+ P.anim+=dt;updateCamera(dt); // 步頻改綁實際移動距離（move 內），不再以時間推進，避免滑步
  updateGhosts(dt);
  if(pendingWolf){if(rangedTest||WOLF.state=='dead')pendingWolf=false;
   else if(Math.hypot(P.x-WOLF.x,P.y-WOLF.y)<1.7){P.path=[];P.moving=false;pendingWolf=false;startAttack()}
@@ -272,9 +284,11 @@ function freeAt(px,py){if(px<1||py<1||px>GW-2||py>GH-2)return false;
    let cx=Math.max(i-.5,Math.min(px,i+.5)),cy=Math.max(j-.5,Math.min(py,j+.5));
    if(Math.hypot(px-cx,py-cy)<PR)return false}
  return true}
+const STEP_PER_TILE=2.94; // 步頻綁距離：3.4格/秒 × 2.94 ≈ 舊 10影格/秒手感，但被牆擋住/慢速時影格同步停
 function move(vx,vy,dt){let m=Math.hypot(vx,vy);if(!m)return;vx/=m;vy/=m;
- P.dir=dirOf(vx,vy);P.moving=true;let sp=3.4*dt,nx=P.x+vx*sp,ny=P.y+vy*sp;
- if(freeAt(nx,P.y))P.x=nx;if(freeAt(P.x,ny))P.y=ny}
+ P.dir=dirOf(vx,vy);P.moving=true;let sp=3.4*dt,nx=P.x+vx*sp,ny=P.y+vy*sp,ox=P.x,oy=P.y;
+ if(freeAt(nx,P.y))P.x=nx;if(freeAt(P.x,ny))P.y=ny;
+ P.phase+=Math.hypot(P.x-ox,P.y-oy)*STEP_PER_TILE} // 八方向皆以實際位移推進步伐，消滑步
 const GOODS=[['治癒藥水',60],['魔力藥水',80],['麵包',25],['回城卷軸',150],['鐵劍',800]];
 const itemsEl=document.getElementById('items');
 GOODS.forEach(g=>{let d=document.createElement('div');d.className='item';d.innerHTML='<span>'+g[0]+'</span><span>'+g[1]+' 金 <button>購買</button></span>';
@@ -332,7 +346,7 @@ function renderGround(){groundCv=document.createElement('canvas');groundCv.width
   let gr=g.createRadialGradient(px,py,4,px,py,pr);
   gr.addColorStop(0,i%2?'rgba(255,244,190,.055)':'rgba(8,16,8,.11)');gr.addColorStop(1,'rgba(0,0,0,0)');
   g.fillStyle=gr;g.beginPath();g.arc(px,py,pr,0,7);g.fill()}}
-function drawGround(){let k=W+'x'+H+'/'+assetsReady;
+function drawGround(){let k=W+'x'+H+'/'+assetsReady+'/'+Math.round(CAM.x/64)+','+Math.round(CAM.y/64); // 相機移動跨桶重繪地面
  if(k!=groundKey){groundKey=k;renderGround()}
  if(Lground.checked&&groundCv)x.drawImage(groundCv,0,0);
  else{x.fillStyle='#20291c';x.fillRect(0,0,W,H)}
@@ -474,5 +488,5 @@ function loop(t){let rawDt=Math.min(.05,(t-last)/1000);last=t;let t0=performance
  if(++frames%20==0)document.getElementById('perf').textContent=
   '效能 FPS '+fpsE.toFixed(0)+'｜繪製 '+msE.toFixed(2)+' ms/幀｜深度實體 '+n+'｜畫布 '+W+'×'+H+' @'+DPR+'x';
  requestAnimationFrame(loop)}
-refreshBag();requestAnimationFrame(loop);
+updateCamera(0);refreshBag();requestAnimationFrame(loop);
 </script></body></html>
