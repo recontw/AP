@@ -9,10 +9,10 @@
 #help{left:14px;bottom:14px;padding:9px 13px;font-size:14px;line-height:1.55}
 #bag{right:14px;top:14px;padding:10px 14px;text-align:right}
 #tools{left:50%;top:12px;transform:translateX(-50%);padding:7px 10px;display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:min(620px,52vw)}
-#shop{display:none;right:24px;top:118px;width:330px;padding:16px;z-index:5}#shop h2{margin:0 0 4px;color:#f3d9a4}
+#shop{display:none;right:24px;top:118px;width:min(330px,calc(100vw - 16px));max-height:calc(100vh - 134px);overflow:auto;padding:16px;z-index:11}#shop h2{margin:0 0 4px;color:#f3d9a4}
 .item{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;border-bottom:1px solid #554}
 button{background:#4a3520;color:#ffe9bb;border:1px solid #c9a35f;border-radius:6px;padding:6px 13px;cursor:pointer;font-size:15px}button:hover{background:#6a4c28}
-#toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:#000c;border:1px solid #c9a35f;padding:8px 18px;border-radius:20px;display:none;z-index:9}
+#toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);max-width:94vw;text-align:center;background:#000c;border:1px solid #c9a35f;padding:8px 18px;border-radius:20px;display:none;z-index:12}
 #chat{left:50%;bottom:14px;transform:translateX(-50%);padding:8px 16px;color:#cfe3ff}
 .overlay{display:none;left:50%;top:64px;transform:translateX(-50%);width:min(1060px,96vw);max-height:86vh;overflow:auto;padding:16px 20px;z-index:8}
 .overlay h2{margin:0 0 8px;color:#f3d9a4}.overlay table{border-collapse:collapse;width:100%;font-size:14px}
@@ -21,7 +21,7 @@ button{background:#4a3520;color:#ffe9bb;border:1px solid #c9a35f;border-radius:6
 #perf{right:14px;bottom:14px;padding:8px 12px;font-size:13px;font-variant-numeric:tabular-nums}
 label{margin-right:14px;cursor:pointer}
 @media(max-width:1100px){#tools{top:118px;max-width:96vw}#hud{min-width:190px}#bag{max-width:42vw}}
-@media(max-width:640px){#hud{left:8px;top:8px;min-width:150px;padding:7px 9px;font-size:13px}#bag{right:8px;top:8px;padding:7px 9px;font-size:13px}#tools{top:112px;left:8px;right:8px;transform:none;max-width:none}button{padding:5px 8px;font-size:13px}#help{display:none}#chat{max-width:94vw;text-align:center}}
+@media(max-width:640px){#hud{left:8px;top:8px;min-width:0;width:46vw;padding:7px 9px;font-size:13px}#bag{right:8px;top:8px;max-width:46vw;padding:7px 9px;font-size:13px}#tools{top:112px;left:8px;right:8px;transform:none;max-width:none}button{padding:5px 8px;font-size:13px}#help{display:none}#chat{max-width:94vw;text-align:center;bottom:8px;padding:6px 10px;font-size:13px}#perf{right:8px;bottom:52px;padding:5px 8px;font-size:11px}#shop{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:62vh}#toast{bottom:118px}}
 </style></head><body><div id="wrap"><canvas id="c"></canvas>
 <div class="panel" id="hud"><b>黑髮劍士</b>　Lv.12<div class="bar" id="hp"><i></i></div><div class="bar" id="mp"><i></i></div><span id="pos"></span><br>模式：<b id="modeLabel">劍士（近戰）</b></div>
 <div class="panel" id="tools"><button id="bowBtn" onclick="toggleRanged()">遠攻測試：關（R）</button><button onclick="toggleOv('sheetOv')">八方向影格表</button><button onclick="toggleOv('layerOv')">分層素材</button><button onclick="toggleOv('gapOv')">品質差距</button></div>
@@ -107,9 +107,12 @@ cv.onclick=e=>{initAudio();if(P.atk>0){queuedClick={x:e.clientX,y:e.clientY};toa
 // 點擊判定（12:48）：以螢幕繪製範圍判定本體/名稱/血條，不再只認腳下格子
 // 野狼 drawWolf：本體 128x96（中心 iso，頂 y-88）、名稱牌 x±30 y-104..-84、血條 x±34 y-82..-74
 // 商人 drawChar：本體高112寬約57（頂 y-108）、名稱牌 x±38 y-140..-120
+function labelLift(kind){let me=kind=='player'?iso(P.x,P.y):kind=='npc'?iso(NPC.x,NPC.y):iso(WOLF.x,WOLF.y);
+ let others=kind=='player'?[iso(NPC.x,NPC.y),iso(WOLF.x,WOLF.y)]:kind=='wolf'?[iso(NPC.x,NPC.y)]:[];
+ return others.some(o=>Math.abs(o.x-me.x)<86&&Math.abs(o.y-me.y)<46)?26:0} // 名稱標籤接近時上移一格，避免重疊看不清
 function inRect(cx,cy,c,hw,top,bottom){return Math.abs(cx-c.x)<=hw&&cy>=c.y+top&&cy<=c.y+bottom}
-function wolfHit(cx,cy){if(WOLF.state=='dead'||shopOccludes(WOLF.x,WOLF.y))return false;let c=iso(WOLF.x,WOLF.y);
- return inRect(cx,cy,c,60,-88,8)||inRect(cx,cy,c,32,-106,-82)||inRect(cx,cy,c,36,-84,-72)}
+function wolfHit(cx,cy){if(WOLF.state=='dead'||shopOccludes(WOLF.x,WOLF.y))return false;let c=iso(WOLF.x,WOLF.y),lift=labelLift('wolf');
+ return inRect(cx,cy,c,60,-88,8)||inRect(cx,cy,c,32,-106-lift,-82-lift)||inRect(cx,cy,c,36,-84-lift,-72-lift)}
 function npcHit(cx,cy){if(shopOccludes(NPC.x,NPC.y))return false;let c=iso(NPC.x,NPC.y);
  return inRect(cx,cy,c,30,-108,6)||inRect(cx,cy,c,40,-142,-118)}
 function handleClick(cx,cy){
@@ -125,7 +128,11 @@ function handleClick(cx,cy){
   return'npc'}
  pendingWolf=false;pendingShop=false;
  let g=uniso(cx,cy),tx=Math.round(g.x),ty=Math.round(g.y);
- P.path=findPath(Math.round(P.x),Math.round(P.y),tx,ty);targetMark={x:tx,y:ty,t:1};return'ground'}
+ P.path=findPath(Math.round(P.x),Math.round(P.y),tx,ty);
+ if(!P.path.length){targetMark=null;
+  if(Math.hypot(P.x-tx,P.y-ty)<.6)return'ground'; // 已在該格，不需移動也不報錯
+  toast('無法到達該處，請點可走的地面');return'unreachable'} // 遠處/建築內/不可達格：明確回饋、不卡死
+ let dest=P.path[P.path.length-1];targetMark={x:dest[0],y:dest[1],t:1};return'ground'}
 // 世界向量→等角螢幕向量再判面向：sx=dx-dy, sy=(dx+dy)/2；0南 1東南 2東 3東北 4北 5西北 6西 7西南
 function dirOf(dx,dy){let sx=dx-dy,sy=(dx+dy)*0.5;let deg=Math.atan2(sy,sx)*180/Math.PI;return((Math.round((90-deg)/45)%8)+8)%8}
 // ===== 音效（WebAudio 合成，無外部音檔）=====
@@ -406,9 +413,10 @@ function drawChar(gx,gy,dir,moving,npc,atk){let c=iso(gx,gy);if(!assetsReady)ret
  if(npc){let h=112,w=h*IMG.merchant.width/IMG.merchant.height;x.drawImage(scaledImg(IMG.merchant,w,h),c.x-w/2,c.y-h+4,w,h)}
  else{let act=atk>0?2:(moving?1:0);
   drawSwordsman(gx,gy,spriteCell(act,dir,animFrame(act,atk)),1)}
+ let lift=labelLift(npc?'npc':'player');
  x.font='bold 14px "Noto Sans TC",sans-serif';x.textAlign='center';
- x.fillStyle='rgba(0,0,0,.55)';x.fillRect(c.x-38,c.y-140,76,20);
- x.fillStyle=npc?'#9fd0ff':'#fff';x.fillText(npc?'商人老林':'黑髮劍士',c.x,c.y-125)}
+ x.fillStyle='rgba(0,0,0,.55)';x.fillRect(c.x-38,c.y-140-lift,76,20);
+ x.fillStyle=npc?'#9fd0ff':'#fff';x.fillText(npc?'商人老林':'黑髮劍士',c.x,c.y-125-lift)}
 function drawWolf(){if(!assetsReady)return;let c=iso(WOLF.x,WOLF.y);
  softShadow(x,c.x+4,c.y+5,46,12,.45);
  let col,row=0;
@@ -419,11 +427,12 @@ function drawWolf(){if(!assetsReady)return;let c=iso(WOLF.x,WOLF.y);
  let dw=128,dh=96;
  x.save();if(WOLF.flash>0)x.filter='brightness(2.6) saturate(.3)';
  x.drawImage(IMG.wolf,col*192,row*144,192,144,c.x-dw/2,c.y-dh+8,dw,dh);x.restore();
- if(WOLF.state!='dead'){x.font='bold 14px "Noto Sans TC",sans-serif';x.textAlign='center';
-  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(c.x-30,c.y-104,60,20);
-  x.fillStyle='#ffb3a0';x.fillText('野狼',c.x,c.y-89);
-  x.fillStyle='rgba(0,0,0,.65)';x.fillRect(c.x-34,c.y-82,68,8);
-  x.fillStyle='#d33';x.fillRect(c.x-33,c.y-81,66*Math.max(0,WOLF.hp/WOLF.maxHp),6)}}
+ if(WOLF.state!='dead'){let lift=labelLift('wolf');
+  x.font='bold 14px "Noto Sans TC",sans-serif';x.textAlign='center';
+  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(c.x-30,c.y-104-lift,60,20);
+  x.fillStyle='#ffb3a0';x.fillText('野狼',c.x,c.y-89-lift);
+  x.fillStyle='rgba(0,0,0,.65)';x.fillRect(c.x-34,c.y-82-lift,68,8);
+  x.fillStyle='#d33';x.fillRect(c.x-33,c.y-81-lift,66*Math.max(0,WOLF.hp/WOLF.maxHp),6)}}
 function drawDrop(drop){let c=iso(drop.x,drop.y);let bob=Math.sin(performance.now()/280)*2.5;
  softShadow(x,c.x,c.y+4,18,5.5,.4);
  x.fillStyle='#f2c94c';x.strokeStyle='#a87b1e';x.beginPath();x.ellipse(c.x-8,c.y-6+bob,8,8,0,0,7);x.fill();x.stroke();
