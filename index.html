@@ -25,7 +25,7 @@ label{margin-right:14px;cursor:pointer}
 @media(max-width:640px){#hud{left:8px;top:8px;min-width:0;width:46vw;padding:7px 9px;font-size:13px}#bag{right:8px;top:8px;max-width:46vw;padding:7px 9px;font-size:13px}#tools{top:112px;left:8px;right:8px;transform:none;max-width:none}button{padding:5px 8px;font-size:13px}#help{display:none}#chat{max-width:94vw;text-align:center;bottom:8px;padding:6px 10px;font-size:13px}#perf{right:8px;bottom:52px;padding:5px 8px;font-size:11px}#shop{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:62vh}#toast{bottom:118px}}
 </style></head><body><div id="wrap"><canvas id="c"></canvas>
 <div class="panel" id="hud"><b>黑髮劍士</b>　Lv.12<div class="bar" id="hp"><i></i></div><div class="bar" id="mp"><i></i></div><span id="pos"></span><br>模式：<b id="modeLabel">劍士（近戰）</b></div>
-<div class="panel" id="tools"><button id="bowBtn" onclick="toggleRanged()">遠攻測試：關（R）</button><button class="devBtn" onclick="toggleOv('sheetOv')">八方向影格表</button><button class="devBtn" onclick="toggleOv('layerOv')">分層素材</button><button class="devBtn" onclick="toggleOv('gapOv')">品質差距</button></div>
+<div class="panel" id="tools"><button id="bowBtn" onclick="toggleRanged()">遠攻測試：關（R）</button><button onclick="resetSave()">重置存檔</button><button class="devBtn" onclick="toggleOv('sheetOv')">八方向影格表</button><button class="devBtn" onclick="toggleOv('layerOv')">分層素材</button><button class="devBtn" onclick="toggleOv('gapOv')">品質差距</button></div>
 <div class="panel" id="bag">金幣 <b id="gold">1250</b><br>背包 <span id="inv">治癒藥水×2</span></div>
 <div class="panel" id="help">點地尋路｜WASD／方向鍵八方向｜空白鍵攻擊<br>靠近商人老林按 <b>E</b> 或點他開商店｜點東邊草地野狼自動靠近攻擊｜走到屋後看遮擋<br>按 <b>R</b> 切換遠攻測試模式：點野狼原地射箭（射程 9 格，超距會提示，不揮劍）；再按 R 回劍士</div>
 <div class="panel" id="chat">老林：新鮮藥水和麵包，進來看看！</div>
@@ -107,6 +107,19 @@ function floater(gx,gy,text,color){let c=iso(gx,gy);
  let stack=floaters.filter(f=>Math.abs(f.x-c.x)<70&&f.t>.55).length; // 同位置浮字錯開不重疊失控
  floaters.push({x:c.x+(stack%3-1)*26,y:c.y-120-Math.floor(stack/3)*22,text,color:color||'#ffd977',t:1.1})}
 const NPC={x:13.5,y:9.6,name:'商人老林'};
+// ===== 存檔（項目4）：金幣/背包/位置/血量 localStorage，損壞安全回復 =====
+const SAVE_KEY='kongjue-v2-save-v1';let saveTimer=0;
+function saveGame(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({gold:P.gold,inv:P.inv,x:P.x,y:P.y,hp:P.hp,dir:P.dir}))}catch(e){}}
+function loadGame(){try{let raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;let d=JSON.parse(raw);
+  if(!d||typeof d!=='object')throw 0;
+  P.gold=Number.isFinite(d.gold)?Math.max(0,Math.floor(d.gold)):1250;
+  P.inv=(d.inv&&typeof d.inv==='object'&&!Array.isArray(d.inv))?Object.fromEntries(Object.entries(d.inv).filter(([k,v])=>typeof k=='string'&&Number.isFinite(v)&&v>0).map(([k,v])=>[k,Math.floor(v)])):{'治癒藥水':2};
+  if(Number.isFinite(d.x)&&Number.isFinite(d.y)&&freeAt(d.x,d.y)){P.x=d.x;P.y=d.y}
+  P.hp=Number.isFinite(d.hp)?Math.min(P.maxHp,Math.max(1,d.hp)):P.maxHp;
+  if(Number.isInteger(d.dir)&&d.dir>=0&&d.dir<8)P.dir=d.dir;
+  return true}catch(e){try{localStorage.removeItem(SAVE_KEY)}catch(_){}return false}} // 損壞存檔清除回復預設，不白屏
+function resetSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+ P.gold=1250;P.inv={'治癒藥水':2};P.x=12.5;P.y=13.5;P.hp=P.maxHp;P.path=[];camInit=false;refreshBag();saveGame();toast('存檔已重置')}
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
  if(e.key.toLowerCase()=='r'&&!e.repeat)toggleRanged();
  if(e.key==' '){e.preventDefault();if(e.repeat)return; // 空白長按不連發，避免切換期間重疊攻擊
@@ -254,7 +267,7 @@ function updateDrop(){let picked=false;
   if(d.potion)P.inv['治癒藥水']=(P.inv['治癒藥水']||0)+1;
   floater(P.x,P.y,'金幣 +'+d.gold+(d.potion?'、治癒藥水 +1':''),'#ffe9a8');
   picked=true}
- if(picked){sfxPickup();refreshBag()}}
+ if(picked){sfxPickup();refreshBag();saveGame()}}
 function update(dt){P.flash=Math.max(0,(P.flash||0)-dt);
  for(let i=slashes.length-1;i>=0;i--){slashes[i].t-=dt;if(slashes[i].t<=0)slashes.splice(i,1)}
  if(P.deadT>0){P.deadT-=dt;P.moving=false;if(P.deadT<=0){P.hp=P.maxHp;P.x=12.5;P.y=13.5;camInit=false;toast('在雜貨店前醒來')}updateCamera(dt);return}
@@ -285,6 +298,7 @@ function update(dt){P.flash=Math.max(0,(P.flash||0)-dt);
  document.querySelector('#hp i').style.width=(P.hp/P.maxHp*100)+'%';
  document.querySelector('#mp i').style.width=P.mp+'%';
  if(pendingShop){let d=Math.hypot(P.x-NPC.x,P.y-NPC.y);if(d<2.1){pendingShop=false;P.path=[];tryShop()}else if(!P.path.length&&!P.moving){pendingShop=false;toast('未能抵達商人')}}
+ saveTimer+=dt;if(saveTimer>1){saveTimer=0;saveGame()} // 位置/血量定期存檔
  document.getElementById('pos').textContent='位置 '+P.x.toFixed(1)+', '+P.y.toFixed(1)+'｜方向 '+['南','東南','東','東北','北','西北','西','西南'][P.dir];
  if(targetMark){targetMark.t-=dt;if(targetMark.t<0)targetMark=null}}
 const PR=0.32; // 玩家碰撞半徑（格）
@@ -305,7 +319,7 @@ const itemsEl=document.getElementById('items');
 GOODS.forEach(g=>{let d=document.createElement('div');d.className='item';d.innerHTML='<span>'+g[0]+'</span><span>'+g[1]+' 金 <button>購買</button></span>';
  d.querySelector('button').onclick=()=>buy(g[0],g[1]);itemsEl.appendChild(d)});
 function refreshBag(){gold.textContent=P.gold;inv.textContent=Object.entries(P.inv).map(e=>e[0]+'×'+e[1]).join('、')||'（空）'}
-function buy(n,p){if(P.gold<p){msg.textContent='金幣不足。';return}P.gold-=p;P.inv[n]=(P.inv[n]||0)+1;msg.textContent='買了 '+n+'。';refreshBag();toast('獲得 '+n)}
+function buy(n,p){if(P.gold<p){msg.textContent='金幣不足。';return}P.gold-=p;P.inv[n]=(P.inv[n]||0)+1;msg.textContent='買了 '+n+'。';refreshBag();saveGame();toast('獲得 '+n)}
 function tryShop(){if(Math.hypot(P.x-NPC.x,P.y-NPC.y)<3.2){shop.style.display='block';msg.textContent='歡迎光臨，想買什麼？';document.getElementById('chat').textContent='老林：藥水、麵包、卷軸都有，慢慢挑。'}else toast('離商人太遠，先走近老林')}
 function closeShop(){shop.style.display='none';document.getElementById('chat').textContent='老林：路上小心，東邊草地有野狼。'}
 function toast(t){let e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',1800)}
@@ -501,5 +515,5 @@ function loop(t){let rawDt=Math.min(.05,(t-last)/1000);last=t;let t0=performance
  if(++frames%20==0)document.getElementById('perf').textContent=
   '效能 FPS '+fpsE.toFixed(0)+'｜繪製 '+msE.toFixed(2)+' ms/幀｜深度實體 '+n+'｜畫布 '+W+'×'+H+' @'+DPR+'x';
  requestAnimationFrame(loop)}
-updateCamera(0);refreshBag();requestAnimationFrame(loop);
+loadGame();updateCamera(0);refreshBag();requestAnimationFrame(loop);
 </script></body></html>
