@@ -93,15 +93,17 @@ function findPath(sx,sy,tx,ty){if(!walkable(tx,ty)){let best=null,bd=1e9;for(let
  while(open.length){open.sort((a,b)=>a.f-b.f);let n=open.shift();if(n.x==tx&&n.y==ty){let r=[];while(n){r.unshift([n.x,n.y]);n=n.p}return r.slice(1)}
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(!i&&!j)continue;let a=n.x+i,b=n.y+j;if(!walkable(a,b))continue;if(i&&j&&(!walkable(n.x+i,n.y)||!walkable(n.x,n.y+j)))continue;
    let g=n.g+(i&&j?1.414:1),old=seen.get(key(a,b));if(old&&old.g<=g)continue;let m={x:a,y:b,g,f:g+Math.hypot(tx-a,ty-b),p:n};seen.set(key(a,b),m);open.push(m)}}return[]}
-const P={x:12.5,y:13.5,dir:0,moving:false,phase:0,anim:0,path:[],gold:1250,inv:{'治癒藥水':2},atk:0,atkHitDone:true,hp:100,maxHp:100,mp:72};
+const P={x:12.5,y:13.5,dir:0,moving:false,phase:0,anim:0,path:[],gold:1250,inv:{'治癒藥水':2},atk:0,atkHitDone:true,hp:100,maxHp:100,mp:72,flash:0,deadT:0};
 const WOLF={x:19.5,y:16.8,hp:60,maxHp:60,state:'idle',t:0,flash:0,hurt:0,biteCd:0,respawn:0,face:1,anim:0};
 let pendingWolf=false,hitStop=0;const arrows=[];
 let rangedTest=false,bowCd=0;const BOW_RANGE=9;
 // 遠攻測試模式（弓手素材待哈利核准，先以箭矢邏輯驗證，不換美術）
-const floaters=[];const drops=[];
+const floaters=[];const drops=[];const slashes=[]; // 項目2 劍光軌跡（輕量弧線，非霧氣）
 // 殘影（12:14 退修）：移動殘影取消，只保留輕量攻擊殘影，上限 3 格、0.16 秒淡出、起始 alpha .16
 const ghosts=[],GHOST_MAX=3,GHOST_LIFE=.16,GHOST_EVERY=.07,GHOST_ALPHA=.16;let ghostTimer=0;
-function floater(gx,gy,text,color){let c=iso(gx,gy);floaters.push({x:c.x,y:c.y-120,text,color:color||'#ffd977',t:1.1})}
+function floater(gx,gy,text,color){let c=iso(gx,gy);
+ let stack=floaters.filter(f=>Math.abs(f.x-c.x)<70&&f.t>.55).length; // 同位置浮字錯開不重疊失控
+ floaters.push({x:c.x+(stack%3-1)*26,y:c.y-120-Math.floor(stack/3)*22,text,color:color||'#ffd977',t:1.1})}
 const NPC={x:13.5,y:9.6,name:'商人老林'};
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
  if(e.key.toLowerCase()=='r'&&!e.repeat)toggleRanged();
@@ -179,7 +181,7 @@ function sfxPickup(){if(!sfxGate('pickup'))return;let t=AC.currentTime;[880,1320
 // ===== 戰鬥 =====
 function startAttack(){initAudio();if(P.atk>0||rangedTest||arrows.length>0)return; // 近遠互斥：箭矢飛行中不揮劍
  if(WOLF.state!='dead'&&Math.hypot(P.x-WOLF.x,P.y-WOLF.y)<2.2)P.dir=dirOf(WOLF.x-P.x,WOLF.y-P.y);
- P.atk=1;P.atkHitDone=false;sfxSwing()}
+ P.atk=1;P.atkHitDone=false;sfxSwing();slashes.push({x:P.x,y:P.y,dir:P.dir,t:.22})}
 function dirDiff(a,b){let d=Math.abs(a-b)%8;return Math.min(d,8-d)}
 function resolveHit(){if(P.atkHitDone)return;P.atkHitDone=true;
  if(WOLF.state=='dead'||Math.hypot(P.x-WOLF.x,P.y-WOLF.y)>=2.3)return;
@@ -222,6 +224,10 @@ function updateArrows(dt){for(let i=arrows.length-1;i>=0;i--){let a=arrows[i];
    if(WOLF.hp<=0){WOLF.hp=0;WOLF.state='dead';WOLF.respawn=20;pendingWolf=false;
     drops.push({x:WOLF.x+.5,y:WOLF.y+.4,gold:35+Math.floor(Math.random()*30),potion:Math.random()<.7});
     toast('擊敗野狼，掉落物在地上，走過去拾取')}}}}
+function drawSlashes(){slashes.forEach(sl=>{let c=iso(sl.x,sl.y);let a=(90-sl.dir*45)*Math.PI/180;
+  x.save();x.globalAlpha=Math.max(0,sl.t/.22)*.75;x.strokeStyle='#ffe9a8';x.lineWidth=3;x.lineCap='round';
+  x.beginPath();x.arc(c.x,c.y-72,54,-a-.9,-a+.55);x.stroke();
+  x.globalAlpha*=.5;x.lineWidth=7;x.beginPath();x.arc(c.x,c.y-72,48,-a-.7,-a+.35);x.stroke();x.restore()})}
 function drawArrows(){arrows.forEach(a=>{let c=iso(a.x,a.y),t=iso(a.tx,a.ty);
  let ang=Math.atan2(t.y-c.y,t.x-c.x);x.save();x.translate(c.x,c.y-78);x.rotate(ang);
  x.strokeStyle='#e8dcc0';x.lineWidth=2.4;x.beginPath();x.moveTo(-13,0);x.lineTo(13,0);x.stroke();
@@ -235,8 +241,8 @@ function updateWolf(dt){WOLF.anim+=dt;WOLF.flash=Math.max(0,WOLF.flash-dt);WOLF.
    let nx=WOLF.x+vx*1.7*dt,ny=WOLF.y+vy*1.7*dt;
    if(walkable(Math.round(nx),Math.round(WOLF.y)))WOLF.x=nx;if(walkable(Math.round(WOLF.x),Math.round(ny)))WOLF.y=ny}
   else{WOLF.biteCd-=dt;if(WOLF.biteCd<=0){WOLF.biteCd=1.5;let dmg=5+Math.floor(Math.random()*5);
-   P.hp=Math.max(0,P.hp-dmg);floater(P.x,P.y,'-'+dmg,'#ff8a7a');sfxHit();
-   if(P.hp<=0){P.hp=P.maxHp;P.x=12.5;P.y=13.5;P.path=[];WOLF.state='idle';toast('你倒下了，在雜貨店前醒來')}}}}
+   P.hp=Math.max(0,P.hp-dmg);P.flash=.25;floater(P.x,P.y,'-'+dmg,'#ff8a7a');sfxHit();
+   if(P.hp<=0){P.deadT=1.6;P.path=[];pendingWolf=false;WOLF.state='idle';toast('你倒下了…')}}}}
 }
 // 掉落拾取獨立於野狼狀態：死亡提早 return 不得跳過；多筆佇列逐筆拾取，先移除再入帳保證每筆只發獎一次
 function updateDrop(){let picked=false;
@@ -247,7 +253,10 @@ function updateDrop(){let picked=false;
   floater(P.x,P.y,'金幣 +'+d.gold+(d.potion?'、治癒藥水 +1':''),'#ffe9a8');
   picked=true}
  if(picked){sfxPickup();refreshBag()}}
-function update(dt){if(P.atk>0){P.atk=Math.max(0,P.atk-dt*1.9);P.moving=false;
+function update(dt){P.flash=Math.max(0,(P.flash||0)-dt);
+ for(let i=slashes.length-1;i>=0;i--){slashes[i].t-=dt;if(slashes[i].t<=0)slashes.splice(i,1)}
+ if(P.deadT>0){P.deadT-=dt;P.moving=false;if(P.deadT<=0){P.hp=P.maxHp;P.x=12.5;P.y=13.5;camInit=false;toast('在雜貨店前醒來')}updateCamera(dt);return}
+ if(P.atk>0){P.atk=Math.max(0,P.atk-dt*1.9);P.moving=false;
   if(!P.atkHitDone&&Math.floor((1-P.atk)*8)>=4)resolveHit();
   if(P.atk<=0&&queuedClick){let q=queuedClick;queuedClick=null;
    if(q.kind=='wolf'){let c=iso(WOLF.x,WOLF.y);handleClick(c.x,c.y-40)}
@@ -426,7 +435,8 @@ function drawChar(gx,gy,dir,moving,npc,atk){let c=iso(gx,gy);if(!assetsReady)ret
  softShadow(x,c.x+3,c.y+4,24,7.5,.45);
  if(npc){let h=112,w=h*IMG.merchant.width/IMG.merchant.height;x.drawImage(scaledImg(IMG.merchant,w,h),c.x-w/2,c.y-h+4,w,h)}
  else{let act=atk>0?2:(moving?1:0);
-  drawSwordsman(gx,gy,spriteCell(act,dir,animFrame(act,atk)),1)}
+  if(P.flash>0)x.filter='brightness(2.2) saturate(.4)';
+  drawSwordsman(gx,gy,spriteCell(act,dir,animFrame(act,atk)),P.deadT>0?.45:1);x.filter='none'}
  let lift=labelLift(npc?'npc':'player');
  x.font='bold 14px "Noto Sans TC",sans-serif';x.textAlign='center';
  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(c.x-38,c.y-140-lift,76,20);
@@ -474,7 +484,8 @@ function draw(){x.clearRect(0,0,W,H);drawGround();let ents=[];
   {y:depthOf(2,-1),f:()=>drawTree(2,-1)},{y:depthOf(23,-1),f:()=>drawTree(23,-1)},
   {y:depthOf(1,21),f:()=>drawTree(1,21)},{y:depthOf(24,21),f:()=>drawTree(24,21)},
   {y:depthOf(-2,12),f:()=>drawTree(-2,12)},{y:depthOf(27,8),f:()=>drawTree(27,8)});
- ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());drawArrows();
+ ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());drawArrows();drawSlashes();
+ if(P.deadT>0){x.fillStyle='rgba(20,0,0,.45)';x.fillRect(0,0,W,H);x.fillStyle='#ffb3a0';x.font='bold 30px "Noto Sans TC",sans-serif';x.textAlign='center';x.fillText('你倒下了…',W/2,H/2)}
  x.font='bold 17px "Noto Sans TC",sans-serif';x.textAlign='center';
  floaters.forEach(fl=>{x.globalAlpha=Math.min(1,fl.t*1.6);x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=3;
   x.strokeText(fl.text,fl.x,fl.y);x.fillStyle=fl.color;x.fillText(fl.text,fl.x,fl.y);x.globalAlpha=1;x.lineWidth=1});
