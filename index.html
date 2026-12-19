@@ -103,9 +103,9 @@ let rangedTest=false,bowCd=0;const BOW_RANGE=9;
 const floaters=[];const drops=[];const slashes=[]; // 項目2 劍光軌跡（輕量弧線，非霧氣）
 // 殘影（12:14 退修）：移動殘影取消，只保留輕量攻擊殘影，上限 3 格、0.16 秒淡出、起始 alpha .16
 const ghosts=[],GHOST_MAX=3,GHOST_LIFE=.16,GHOST_EVERY=.07,GHOST_ALPHA=.16;let ghostTimer=0;
-function floater(gx,gy,text,color){let c=iso(gx,gy);
- let stack=floaters.filter(f=>Math.abs(f.x-c.x)<70&&f.t>.55).length; // 同位置浮字錯開不重疊失控
- floaters.push({x:c.x+(stack%3-1)*26,y:c.y-120-Math.floor(stack/3)*22,text,color:color||'#ffd977',t:1.1})}
+function floater(gx,gy,text,color){
+ let stack=floaters.filter(f=>Math.hypot(f.gx-gx,f.gy-gy)<1.6&&f.t>.55).length; // 同位置浮字錯開不重疊失控
+ floaters.push({gx,gy,ox:(stack%3-1)*26,oy:-120-Math.floor(stack/3)*22,text,color:color||'#ffd977',t:1.1})} // 存世界座標，相機平移不漂移
 const NPC={x:13.5,y:9.6,name:'商人老林'};
 // ===== 存檔（項目4）：金幣/背包/位置/血量 localStorage，損壞安全回復 =====
 const SAVE_KEY='kongjue-v2-save-v1';let saveTimer=0;
@@ -294,7 +294,7 @@ function update(dt){P.flash=Math.max(0,(P.flash||0)-dt);
  updateWolf(dt);
  updateArrows(dt);
  updateDrop();
- for(let i=floaters.length-1;i>=0;i--){floaters[i].t-=dt;floaters[i].y-=dt*34;if(floaters[i].t<=0)floaters.splice(i,1)}
+ for(let i=floaters.length-1;i>=0;i--){floaters[i].t-=dt;if(floaters[i].t<=0)floaters.splice(i,1)}
  document.querySelector('#hp i').style.width=(P.hp/P.maxHp*100)+'%';
  document.querySelector('#mp i').style.width=P.mp+'%';
  if(pendingShop){let d=Math.hypot(P.x-NPC.x,P.y-NPC.y);if(d<2.1){pendingShop=false;P.path=[];tryShop()}else if(!P.path.length&&!P.moving){pendingShop=false;toast('未能抵達商人')}}
@@ -330,16 +330,23 @@ function poly(pts,fill,stroke){x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p.x,p
 function tile(gx,gy){return[iso(gx-.5,gy-.5),iso(gx+.5,gy-.5),iso(gx+.5,gy+.5),iso(gx-.5,gy+.5)]}
 
 let groundCv=null,groundKey='';
+// 世界座標固定（項目1補修）：地面只在世界像素座標預渲染一次（與視窗 W/H、CAM 無關），
+// 每幀只以 groundOffset() 平移貼上，與建築/樹/人物共用同一 iso-CAM 平移，
+// 相對位置永遠不變。舊版以 CAM 64px 分桶重繪且貼在 (0,0)，桶內地板不動、跨桶跳格，
+// 造成地板與建築相對漂移（哈利回報「整個地板跟著動」）。
+const GROUND_X0=-2112,GROUND_Y0=-736,GROUND_W=4352,GROUND_H=2272; // 涵蓋 gx-20..47/gy-20..43 世界範圍＋邊距
+const worldPx=(gx,gy)=>({x:(gx-gy)*TW/2,y:(gx+gy)*TH/2}); // 世界像素（不含 W/2、70、CAM）
+function groundOffset(){return{x:GROUND_X0+W/2-CAM.x,y:GROUND_Y0+70-CAM.y}} // 地面畫布左上角螢幕座標
 function softShadow(ctx,cx,cy,rx,ry,alpha){let g=ctx.createRadialGradient(cx,cy,2,cx,cy,rx);
  g.addColorStop(0,'rgba(10,14,8,'+alpha+')');g.addColorStop(.65,'rgba(10,14,8,'+(alpha*.55)+')');g.addColorStop(1,'rgba(10,14,8,0)');
  ctx.save();ctx.translate(cx,cy);ctx.scale(1,ry/rx);ctx.translate(-cx,-cy);
  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,rx,0,7);ctx.fill();ctx.restore()}
-function renderGround(){groundCv=document.createElement('canvas');groundCv.width=W;groundCv.height=H;
- let g=groundCv.getContext('2d');
- let bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2b3a24');bg.addColorStop(1,'#1c2718');
- g.fillStyle=bg;g.fillRect(0,0,W,H);if(!assetsReady)return;
+function renderGround(){groundCv=document.createElement('canvas');groundCv.width=GROUND_W;groundCv.height=GROUND_H;
+ let g=groundCv.getContext('2d');g.translate(-GROUND_X0,-GROUND_Y0); // 之後全部以世界像素座標繪製
+ let bg=g.createLinearGradient(0,GROUND_Y0,0,GROUND_Y0+GROUND_H);bg.addColorStop(0,'#2b3a24');bg.addColorStop(1,'#1c2718');
+ g.fillStyle=bg;g.fillRect(GROUND_X0,GROUND_Y0,GROUND_W,GROUND_H);if(!assetsReady)return;
  for(let s2=-36;s2<90;s2++)for(let gx=-20;gx<48;gx++){let gy=s2-gx;if(gy<-20||gy>=44)continue;
-  let c=iso(gx,gy);if(c.x<-90||c.x>W+90||c.y<-70||c.y>H+70)continue;
+  let c=worldPx(gx,gy); // 世界座標，不做螢幕裁切（預渲染一次涵蓋全圖）
   let r=rnd(gx,gy),cluster=rnd(Math.floor(gx/3),Math.floor(gy/3)),patch=rnd(Math.floor(gx/5)+9,Math.floor(gy/5));
   // 道路：主路 gy10-12、支路 gx12-14，邊緣以噪聲不規則化
   let mainRoad=gy>=10&&gy<=12,branch=gx>=12&&gx<=14&&gy>=8;
@@ -367,14 +374,14 @@ function renderGround(){groundCv=document.createElement('canvas');groundCv.width
   if(!road&&r2>.94){g.fillStyle=r2>.97?'#e8d98a':'#d9a7c0';
    g.beginPath();g.arc(c.x+(r-.5)*30,c.y+(r2-.5)*14,2.2,0,7);g.fill()}}
  // 大片明暗斑塊打破重複感
- for(let i=0;i<26;i++){let px=rnd(i,7)*W,py=rnd(3,i)*H,pr=90+rnd(i,11)*220;
+ for(let i=0;i<26;i++){let px=GROUND_X0+rnd(i,7)*GROUND_W,py=GROUND_Y0+rnd(3,i)*GROUND_H,pr=90+rnd(i,11)*220; // 明暗斑固定在世界座標，不隨螢幕漂移
   let gr=g.createRadialGradient(px,py,4,px,py,pr);
   gr.addColorStop(0,i%2?'rgba(255,244,190,.055)':'rgba(8,16,8,.11)');gr.addColorStop(1,'rgba(0,0,0,0)');
   g.fillStyle=gr;g.beginPath();g.arc(px,py,pr,0,7);g.fill()}}
-function drawGround(){let k=W+'x'+H+'/'+assetsReady+'/'+Math.round(CAM.x/64)+','+Math.round(CAM.y/64); // 相機移動跨桶重繪地面
+function drawGround(){let k='world/'+assetsReady; // 只在素材就緒時預渲染一次；相機/視窗變化不重繪、不漂移
  if(k!=groundKey){groundKey=k;renderGround()}
- if(Lground.checked&&groundCv)x.drawImage(groundCv,0,0);
- else{x.fillStyle='#20291c';x.fillRect(0,0,W,H)}
+ x.fillStyle='#20291c';x.fillRect(0,0,W,H); // 世界範圍外底色
+ if(Lground.checked&&groundCv){let o=groundOffset();x.drawImage(groundCv,o.x,o.y)} // 與 iso() 相同平移：建築/樹/地板相對固定
  if(targetMark){let c=iso(targetMark.x,targetMark.y);x.strokeStyle='#ffd977';x.lineWidth=2;x.beginPath();x.ellipse(c.x,c.y,TW/3,TH/3,0,0,7);x.stroke();x.lineWidth=1}}
 // 雜貨店：建築佔地 x10-15,y4-8；圖片錨點對齊佔地前角 iso(15.5,8.5) 附近
 function shopRect(){let f=iso(12.8,8.6);let w=410,h=w*IMG.shop.height/IMG.shop.width;return{x:f.x-w/2,y:f.y-h+18,w,h}}
@@ -503,8 +510,9 @@ function draw(){x.clearRect(0,0,W,H);drawGround();let ents=[];
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());drawArrows();drawSlashes();
  if(P.deadT>0){x.fillStyle='rgba(20,0,0,.45)';x.fillRect(0,0,W,H);x.fillStyle='#ffb3a0';x.font='bold 30px "Noto Sans TC",sans-serif';x.textAlign='center';x.fillText('你倒下了…',W/2,H/2)}
  x.font='bold 17px "Noto Sans TC",sans-serif';x.textAlign='center';
- floaters.forEach(fl=>{x.globalAlpha=Math.min(1,fl.t*1.6);x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=3;
-  x.strokeText(fl.text,fl.x,fl.y);x.fillStyle=fl.color;x.fillText(fl.text,fl.x,fl.y);x.globalAlpha=1;x.lineWidth=1});
+ floaters.forEach(fl=>{let c=iso(fl.gx,fl.gy),fx=c.x+fl.ox,fy=c.y+fl.oy-(1.1-fl.t)*36;
+  x.globalAlpha=Math.min(1,fl.t*1.6);x.strokeStyle='rgba(0,0,0,.8)';x.lineWidth=3;
+  x.strokeText(fl.text,fx,fy);x.fillStyle=fl.color;x.fillText(fl.text,fx,fy);x.globalAlpha=1;x.lineWidth=1});
  return ents.length}
 // 效能：FPS / 幀時間 / 實體數 / 解析度
 let last=performance.now(),fpsE=60,msE=16,frames=0;
