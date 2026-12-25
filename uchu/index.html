@@ -12,7 +12,7 @@ h1{font-size:26px;margin:0 0 6px;color:#ffd76a}.sub{opacity:.85;font-size:14px;m
 <div class="bar"><div class="fill" id="fill"></div></div><div id="msg">載入遊戲中… 0%</div></div>
 <script>
 (function(){
-var V='531b2',N=30,parts=new Array(N),bytes=0,total=58703457;
+var V='531b3',N=30,parts=new Array(N),bytes=0,total=58703457;
 var fill=document.getElementById('fill'),msg=document.getElementById('msg');
 function prog(){var p=Math.min(99,Math.round(bytes/total*100));fill.style.width=p+'%';msg.textContent='載入遊戲中… '+p+'%（首次約56MB，請用Wi-Fi）';}
 function load(i){return fetch('p'+(i+1)+'.txt?v='+V).then(function(r){if(!r.ok)throw new Error('p'+(i+1)+' '+r.status);
