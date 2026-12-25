@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>醜醜龍戰爭｜朋友封閉測試版</title>
+<title>醜醜龍戰爭</title>
 <style>body{margin:0;background:#14100a;color:#f5e6c4;font-family:system-ui,sans-serif;display:flex;min-height:100dvh;align-items:center;justify-content:center}
 .box{text-align:center;padding:24px;max-width:340px;width:88%}
 h1{font-size:26px;margin:0 0 6px;color:#ffd76a}.sub{opacity:.85;font-size:14px;margin-bottom:22px}
 .bar{height:12px;background:#33291a;border-radius:999px;overflow:hidden;border:1px solid #6b5626}
 .fill{height:100%;width:0;background:linear-gradient(90deg,#e8a33d,#ffd76a);transition:width .2s}
 #msg{margin-top:12px;font-size:14px;opacity:.9}.err{color:#ff9a8a}</style></head>
-<body><div class="box"><h1>醜醜龍戰爭</h1><div class="sub">朋友封閉測試版 V5.3.1</div>
+<body><div class="box"><h1>醜醜龍戰爭</h1>
 <div class="bar"><div class="fill" id="fill"></div></div><div id="msg">載入遊戲中… 0%</div></div>
 <script>
 (function(){
-var V='531b1',N=30,parts=new Array(N),bytes=0,total=58703810;
+var V='531b2',N=30,parts=new Array(N),bytes=0,total=58703457;
 var fill=document.getElementById('fill'),msg=document.getElementById('msg');
 function prog(){var p=Math.min(99,Math.round(bytes/total*100));fill.style.width=p+'%';msg.textContent='載入遊戲中… '+p+'%（首次約56MB，請用Wi-Fi）';}
 function load(i){return fetch('p'+(i+1)+'.txt?v='+V).then(function(r){if(!r.ok)throw new Error('p'+(i+1)+' '+r.status);
