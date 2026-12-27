@@ -1,18 +1,4 @@
-<div class="qa-sellbar"><span>已選 3 張・出售收益 +' + (sell * 3) +
-      ' 糧・剩餘手牌空間 7/8</span><span class="qa-sbtn red">一鍵出售</span>' +
-      '<span class="qa-sbtn">選取重複字</span><span class="qa-sbtn">取消選取</span><span class="qa-sbtn">返回</span></div>' +
-      '<p>點字紅勾多選，收益與剩餘空間即時更新。</p>' });
-  cards.push({ title:"3・相同字牌堆疊 ×N",
-    body:'<div class="qa-tile-row">' +
-      qaTileHtml("珊", '<span class="stack-badge">×3</span><span class="stack-all">整疊</span>', "sellable") +
-      qaTileHtml("文", '<span class="stack-badge">×2</span><span class="stack-all">整疊</span>', "sellable") +
-      qaTileHtml("刀", '<span class="stack-badge">×2</span><span class="stack-all">整疊</span>', "sellable") +
-      qaTileHtml("簡", '<span class="keep-badge">保</span>', "") +
-      '</div><p>珊×3、文×2、刀×2 堆疊顯示，實際容量仍計 8 張；支援單張出售與「整疊」全選出售。</p>' });
-  cards.push({ title:"4・智慧軍師面板（預設關）",
-    body:'<div class="qa-adv-mini"><p><b>智慧軍師・自動整理</b>（自動出售/消耗預設關，鎖定與保留優先）</p>' +
-      '<p><span class="qa-check-off">○</span> 自動出售指定字牌／兵種字／重複超過 N 張</p>' +
-      '<p><span class="qa-check-on">✓</span> 保留目標武將　<span class="qa-check-on">✓</span> 保留羈絆　' +
+"qa-check-on">✓</span> 保留目標武將　<span class="qa-check-on">✓</span> 保留羈絆　' +
       '<span class="qa-check-on">✓</span> 保留可召喚姓名　<span class="qa-check-on">✓</span> 保留進化字</p>' +
       '<p><span class="qa-check-off">○</span> 自動領暫存免費字　<span class="qa-check-off">○</span> 自動抽字（最低保留糧）　' +
       '<span class="qa-check-off">○</span> 自動合併小兵</p>' +
@@ -5128,5 +5114,57 @@ requestAnimationFrame(loop);
 })();
 </script>
 
+<!-- V5.3.1-desktop5 藍霧矩形修復：去霧/橋去背/禁拖選藍覆蓋/移除drop-shadow方框 -->
+<style id="bluefog-fix">
+  .decor.mist,.start-decor.mist,.city-mist{display:none!important}
+  #field img,.city-scene img,.login-scene img{user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+  #field::selection,#field *::selection{background:transparent}
+  .prop,#gate,.gate-extra,.ev-obj,.build-plot img{filter:none!important}
+  .prop{background:transparent!important}
+</style>
+<script>
+(function(){
+  var field=document.getElementById("field");
+  if(field){ field.addEventListener("dragstart",function(e){e.preventDefault();}); }
+  document.addEventListener("dragstart",function(e){
+    if(e.target&&e.target.tagName==="IMG") e.preventDefault(); });
+  /* 橋素材半透明品紅底去背：低alpha清零、半透明陰影轉中性灰 */
+  function cleanBridge(){
+    try{
+      if(typeof bridgeImg==="undefined"||!bridgeImg.naturalWidth) return false;
+      if(bridgeImg.dataset&&bridgeImg.dataset.cleaned) return true;
+      var c=document.createElement("canvas");
+      c.width=bridgeImg.naturalWidth; c.height=bridgeImg.naturalHeight;
+      var x=c.getContext("2d"); x.drawImage(bridgeImg,0,0);
+      var d=x.getImageData(0,0,c.width,c.height), px=d.data;
+      for(var i=0;i<px.length;i+=4){
+        var a=px[i+3];
+        if(a<90){ px[i+3]=0; }
+        else if(a<245){
+          var g=Math.round((px[i]+px[i+1]+px[i+2])/3);
+          px[i]=g; px[i+1]=g; px[i+2]=g;
+          px[i+3]=Math.round((a-90)*0.55);
+        }
+      }
+      x.putImageData(d,0,0);
+      var url=c.toDataURL("image/png");
+      bridgeImg.onload=function(){
+        if(typeof S!=="undefined"&&S&&S.map&&typeof drawTerrain==="function") drawTerrain();
+      };
+      if(bridgeImg.dataset) bridgeImg.dataset.cleaned="1";
+      bridgeImg.src=url;
+      return true;
+    }catch(e){ return false; }
+  }
+  if(!cleanBridge()){
+    var tries=0, iv=setInterval(function(){
+      if(cleanBridge()||++tries>40) clearInterval(iv);
+    },250);
+  }
+  var ver=document.querySelector("#desktop-help .ver");
+  if(ver&&innerWidth>=900) ver.textContent="V5.3.1 桌面橫式等比版";
+  window.__BLUEFOG_FIX__="v5.3.1-desktop5";
+})();
+</script>
 </body>
 </html>
