@@ -1,0 +1,9 @@
+Build: art31-v40-tabsync
+Fingerprint: art31-v40-tabsync-20261228-0704
+QA path: art31-v40/ (immutable candidate; do not overwrite while B QA locked)
+Bundle chars: 15676500
+Bundle sha256: 3dca5943891c4cba83adc8ef781670c271ecd92e87066172b610c2fd23a38452
+Chunks: 12 x <=1400000 chars
+Source index.html sha256: 5c4ea6cf50e660261c8e67a73be516ebb70f28545b5c470c05f952f2760c5ca3
+Source session.mjs sha256: 00dd1e2853432663d5c6a5b618cbadba625923bd53098d288fd0e3363e583697
+City: 0/15, no STABLE, B verdict WAIT
