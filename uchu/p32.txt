@@ -1,8 +1,4 @@
-"qa-check-on">✓</span> 保留目標武將　<span class="qa-check-on">✓</span> 保留羈絆　' +
-      '<span class="qa-check-on">✓</span> 保留可召喚姓名　<span class="qa-check-on">✓</span> 保留進化字</p>' +
-      '<p><span class="qa-check-off">○</span> 自動領暫存免費字　<span class="qa-check-off">○</span> 自動抽字（最低保留糧）　' +
-      '<span class="qa-check-off">○</span> 自動合併小兵</p>' +
-      '<p>智慧降速：<b>操作降 1 倍（完成恢復 2 倍）</b>｜設定跨場次保存</p></div>' +
+iv>' +
       '<p>正式面板在戰場底部「軍師」；下方按鈕可進實戰開啟。</p>' });
   cards.push({ title:"5・目標武將追蹤",
     body:'<div class="qa-adv-mini"><p><span class="hint-ava" style="display:inline-block;vertical-align:middle;' +
@@ -5166,5 +5162,20 @@ requestAnimationFrame(loop);
   window.__BLUEFOG_FIX__="v5.3.1-desktop5";
 })();
 </script>
+
+<!-- V5.3.1-desktop6 黃圈置中格子：修桌面patch margin-left與translate雙重左移，圈心對齊平台圖中心 -->
+<style id="ring-center-fix">
+  /* 手機：平台圖62px置中於calc(50%+3.5px)，黃圈/range圈同心 */
+  .slot::after{left:50%!important;top:50%!important;bottom:auto!important;
+    width:60px;height:27px;margin:0!important;transform:translate(-50%,-50%)!important}
+  .slot .range-ring{left:50%;top:50%;transform:translate(-50%,-50%)}
+  @media (min-width:900px){
+    /* 桌面：slot92x84，平台圖62px靠底(62x46)，符文中心y=57.5px；黃圈同心 */
+    .slot::after{top:57.5px!important;width:64px;height:28px;margin:0!important;
+      transform:translate(-50%,-50%)!important}
+    .slot .range-ring{top:57.5px}
+  }
+</style>
+<script>window.__RING_CENTER_FIX__="v5.3.1-desktop6";</script>
 </body>
 </html>
