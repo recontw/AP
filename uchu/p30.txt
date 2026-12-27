@@ -20502,5 +20502,67 @@ requestAnimationFrame(loop);
   if(msg&&controls&&msg.parentNode!==controls)controls.insertBefore(msg,controls.firstChild);
 })();
 </script>
+<style id="desktop-layout-4">
+/* V5.3.1-desktop2 放大版：遊戲本體吃滿可用高度，左右欄收窄 */
+@media (min-width:900px) and (min-height:560px){
+  /* 戰鬥：中央戰場加寬放大 */
+  #app{max-width:none;grid-template-columns:200px minmax(0,1fr) 252px}
+  #hud{height:44px;padding:4px 12px}
+  #field{width:min(100%,calc((100dvh - 44px)*.86))}
+  .slot{width:84px;height:76px;margin:-38px 0 0 -42px;background-size:72px auto}
+  .slot::after{width:66px;height:30px;margin-left:-33px}
+  .slot .unit.sprite{width:84px}
+  #statusbar{margin:8px;font-size:12.5px}
+  #info-bar{margin:8px;padding:8px;gap:6px}
+  .info-chip{font-size:13px;padding:7px 9px}
+  #msg-log{margin:0 8px 8px;font-size:12px}
+  #desktop-help{margin:8px;padding:10px 12px;font-size:12.5px}
+  #benchbar{padding:8px 10px}
+  .bench-slot{max-width:66px;height:58px}
+  #hand{padding:10px;gap:8px}
+  .tile{width:50px;height:62px;font-size:27px}
+  #controls{padding:8px 10px 10px}
+  .act-btn{height:46px}
+  /* 主城：頂欄浮層，場景全高放大 */
+  .city-wrap{grid-template-columns:180px minmax(0,1fr) 220px;
+    grid-template-rows:minmax(0,1fr) auto auto;
+    grid-template-areas:"cside cscene ccta" "cside cscene cnav" "cside cscene cnav"}
+  .city-top{position:absolute;top:0;left:0;right:0;z-index:30;padding:6px 12px;
+    background:linear-gradient(180deg,rgba(20,13,7,.88),rgba(20,13,7,.55) 70%,transparent)}
+  .city-scene{width:min(100%,calc(100dvh*.70));height:100dvh}
+  #desktop-city-side{margin:10px;padding:16px 14px}
+  #desktop-city-side h2{font-size:22px}
+  #desktop-city-side p{font-size:12.5px}
+  #city-campaign-cta{margin:12px 12px 10px;padding:16px 14px;font-size:18px}
+  .city-bottom{gap:8px;padding:4px 12px 14px}
+  .city-nav{height:54px;font-size:15px;padding:6px 12px}
+  .city-bldg .plaque{font-size:16px;padding:5px 13px 5px 7px}
+}
+@media (min-width:900px) and (max-width:1180px) and (min-height:560px){
+  #app{grid-template-columns:190px minmax(0,1fr) 240px}
+  .city-wrap{grid-template-columns:170px minmax(0,1fr) 210px}
+  .tile{width:48px;height:58px;font-size:26px}
+}
+</style>
+<script>
+(function(){
+  /* 主城場景比例 .60→.70：建築標籤依 cover 裁切公式重映射 Y，點擊座標同步不錯位 */
+  if(innerWidth>=900){
+    var r0=.60/.5625, off0=(1-r0)*.42, r1=.70/.5625, off1=(1-r1)*.42;
+    document.querySelectorAll('.city-bldg').forEach(function(el){
+      var top=el.style.top;
+      if(top&&top.slice(-1)==='%'){
+        var fo=parseFloat(top)/100;
+        var fn=off1+((fo-off0)/r0)*r1;
+        el.dataset.origTop=top;
+        el.style.top=(fn*100).toFixed(2)+'%';
+      }
+    });
+    var ver=document.querySelector('#desktop-help .ver');
+    if(ver)ver.textContent='V5.3.1 桌面放大版';
+  }
+  window.__DESKTOP_LAYOUT__='v5.3.1-desktop2';
+})();
+</script>
 </body>
 </html>
