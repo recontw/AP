@@ -20310,5 +20310,197 @@ measure();
    證據內容與截圖流程不變。 */
 requestAnimationFrame(loop);
 </script>
+<!-- V5.3.1-desktop1 電腦網頁版面：響應式重排，不改玩法數值/存檔 -->
+<style id="desktop-layout">
+#desktop-help{display:none}
+@media (min-width:900px) and (min-height:560px){
+  body{background:#171208 radial-gradient(90% 70% at 50% 0%,#46351f 0%,#241a0f 55%,#120d07 100%)}
+  #app{width:100vw;max-width:1780px;height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;
+    display:grid;grid-template-columns:minmax(238px,21vw) minmax(430px,1fr) minmax(322px,25vw);
+    grid-template-rows:auto auto auto minmax(0,1fr) auto auto;
+    grid-template-areas:"hud hud hud" "status field bench" "info field handcap" "detail field hand" "help field hand" "help field controls";
+    background:linear-gradient(90deg,#e7d7b4 0,#f3ead8 22%,#efe3cb 78%,#e2d0a9 100%)}
+  #hud{grid-area:hud;padding:8px 14px}
+  #hud .hud-chip{font-size:15px;padding:4px 12px}
+  .hud-btn{height:38px;font-size:14px}
+  #hud .hud-btn:hover,.info-chip:hover,.act-btn:hover,.city-nav:hover{filter:brightness(1.06)}
+  #statusbar{grid-area:status;flex-wrap:wrap;white-space:normal;padding:8px 12px;font-size:13.5px;line-height:1.5}
+  #status-best{margin-left:0}
+  #info-bar{grid-area:info;align-self:start;flex-direction:column;align-items:stretch;padding:10px;gap:7px;margin:10px;border-radius:14px}
+  .info-chip{flex:none!important}
+  .info-chip{justify-content:flex-start;font-size:14px;padding:8px 10px}
+  #boss-hud-row{grid-area:info;align-self:start;z-index:5}
+  #info-detail{grid-area:detail;overflow-y:auto;min-height:0}
+  #preview,#upgrades,#bonds{font-size:13px}
+  #desktop-help{grid-area:help;display:block;align-self:end;margin:10px;padding:12px 14px;border:1.5px solid #a98a58;border-radius:14px;
+    background:rgba(251,245,230,.88);color:#5a4632;font-size:13px;line-height:1.75;box-shadow:inset 0 0 0 3px rgba(169,138,88,.14)}
+  #desktop-help b{color:#8c2f21}
+  #desktop-help .ver{float:right;color:#8a6a35;font-weight:900}
+  #desktop-help kbd{display:inline-block;min-width:20px;text-align:center;padding:0 5px;border:1px solid #a98a58;border-bottom-width:2.5px;
+    border-radius:5px;background:#fffaf0;font-family:inherit;font-weight:900;color:#33291b}
+  #field{grid-area:field;justify-self:center;width:min(100%,calc((100dvh - 54px)*.714));height:100%;min-height:0;
+    border-left:2px solid #c9b489;border-right:2px solid #c9b489;box-shadow:0 0 44px rgba(60,40,10,.35)}
+  #benchbar{grid-area:bench;align-self:start;flex-direction:column;align-items:stretch;padding:10px 12px;gap:8px;border-top:none}
+  #bench-label{display:flex;align-items:center;gap:8px;font-size:15px}
+  #bench{justify-content:flex-start}
+  .bench-slot{max-width:76px;height:64px}
+  #summon-hint{grid-area:handcap;align-self:end;z-index:6}
+  #hand-cap{grid-area:handcap;align-self:start;padding:8px 10px;font-size:13px;flex-wrap:wrap;white-space:normal}
+  #hand-wrap{grid-area:hand;min-height:0;overflow-y:auto;background:linear-gradient(#e2d0a9,#d8c294)}
+  #hand{justify-content:flex-start;align-content:flex-start;padding:12px;gap:8px;min-height:100%}
+  .tile{width:56px;height:66px;font-size:31px}
+  .tile:hover{transform:translateY(-3px);border-color:#8c2f21}
+  #hand-scroll-hint{display:none!important}
+  #controls{grid-area:controls;padding:10px 12px 12px}
+  #msg{font-size:15px;min-height:24px}
+  #btnrow{flex-wrap:wrap;gap:7px}
+  .act-btn{flex:1 1 30%;height:48px;font-size:15px}
+  .overlay .panel{max-width:min(760px,92vw)}
+  #world-panel{max-width:min(980px,94vw)}
+  /* 登入 / 開局流派 */
+  .login-scene,.start-scene{max-width:none}
+  .login-scene{align-items:flex-end;padding-right:7vw}
+  .start-content{width:min(1060px,94vw);margin:0 auto}
+  .start-logo{font-size:64px!important}
+  #seed-row{gap:14px;padding:4px 4px 8px}
+  /* 主城：場景等比置中偏左，右欄出征+導航 */
+  .city-wrap{max-width:none;display:grid;grid-template-columns:300px minmax(0,1fr) 322px;
+    grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"ctop ctop ctop" "cside cscene ccta" "cside cscene cnav" "cside cscene cnav";
+    background:#1a130c}
+  .city-top{grid-area:ctop;padding:10px 16px}
+  .city-scene{grid-area:cscene;justify-self:center;width:min(100%,calc((100dvh - 62px)*.60));height:100%;
+    box-shadow:0 0 50px rgba(0,0,0,.6)}
+  #city-campaign-cta{grid-area:ccta;align-self:end;margin:18px 18px 12px;padding:20px 18px;font-size:20px}
+  .city-bottom{grid-area:cnav;align-self:start;grid-template-columns:1fr;gap:10px;padding:6px 18px 18px;background:none;border-top:none}
+  .city-nav{height:64px;font-size:17px;text-align:left;padding:8px 16px}
+  .city-nav small{display:block;margin-top:2px}
+  .city-bldg .plaque{font-size:14.5px}
+  .city-bldg:hover .plaque{transform:scale(1.07)}
+}
+@media (min-width:900px) and (max-width:1180px) and (min-height:560px){
+  #app{grid-template-columns:224px minmax(400px,1fr) 308px}
+  #desktop-help{font-size:12px;padding:9px 10px;margin:8px}
+  .tile{width:50px;height:60px;font-size:28px}
+  .city-wrap{grid-template-columns:250px minmax(0,1fr) 282px}
+}
+</style>
+<script>
+(function(){
+  var app=document.getElementById('app'); if(!app) return;
+  var help=document.createElement('div'); help.id='desktop-help';
+  help.innerHTML='<span class="ver">V5.3.1 桌面版</span><b>電腦操作</b><br>滑鼠點字牌拼名、拖曳合併<br><kbd>D</kbd> 抽字　<kbd>W</kbd> 開波　<kbd>P</kbd> 暫停　<kbd>F</kbd> 速度';
+  app.appendChild(help);
+  var titles={'btn-draw':'抽字（D）','btn-wave':'開波（W）','btn-pause':'暫停（P）','btn-speed':'速度（F）'};
+  Object.keys(titles).forEach(function(id){var b=document.getElementById(id); if(b)b.title=titles[id];});
+  document.addEventListener('keydown',function(ev){
+    if(innerWidth<900||ev.metaKey||ev.ctrlKey||ev.altKey) return;
+    var t=ev.target; if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)) return;
+    var open=[].some.call(document.querySelectorAll('.overlay'),function(e){return !e.classList.contains('hidden')&&getComputedStyle(e).display!=='none';});
+    if(open) return;
+    var map={d:'btn-draw',w:'btn-wave',p:'btn-pause',f:'btn-speed'};
+    var id=map[String(ev.key).toLowerCase()]; if(!id) return;
+    var b=document.getElementById(id); if(b&&!b.disabled&&b.offsetParent){ev.preventDefault();b.click();}
+  });
+  window.__DESKTOP_LAYOUT__='v5.3.1-desktop1';
+})();
+</script>
+<style id="desktop-layout-2">
+/* 提示低干擾：#msg 不再浮在戰場上方，改控制列窄條＋排隊短句 */
+#msg{position:relative!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important;
+  width:auto!important;max-width:none!important;min-height:30px;max-height:44px;margin:0 0 6px;padding:5px 10px;
+  display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  background:rgba(36,25,16,.88);border:1px solid rgba(201,162,77,.6);border-radius:10px;
+  color:#f3e3bc;font-size:12.5px;line-height:1.35;text-align:center;pointer-events:auto;cursor:pointer;
+  transition:opacity .3s}
+#msg.msg-hide{opacity:.55}
+#msg::after{content:" ▸紀錄";color:#c9a24d;font-size:10.5px;white-space:nowrap}
+#msg-log{display:none}
+.speech{max-width:132px!important;padding:3px 8px!important;font-size:12px!important;background:rgba(251,245,230,.88)!important;border-width:1.5px!important}
+#desktop-city-side{display:none}
+@media (min-width:900px) and (min-height:560px){
+  #msg{font-size:13.5px;max-height:52px;text-align:left}
+  #msg-log{grid-area:detail;display:block;align-self:start;margin:0 10px 10px;padding:10px 12px;max-height:100%;overflow-y:auto;
+    border:1.5px solid #a98a58;border-radius:14px;background:rgba(251,245,230,.75);color:#5a4632;font-size:12.5px;line-height:1.55}
+  #msg-log b{color:#8c2f21}
+  #msg-log .log-item{padding:3px 0;border-bottom:1px dashed rgba(169,138,88,.4)}
+  #msg-log .log-item:last-child{border-bottom:none}
+  #info-detail{grid-area:detail;align-self:end;z-index:4;background:rgba(243,234,216,.96)}
+  #desktop-city-side{grid-area:cside;display:block;align-self:center;margin:18px;padding:20px 18px;border:1.5px solid rgba(212,170,88,.8);
+    border-radius:16px;background:linear-gradient(180deg,rgba(58,38,20,.92),rgba(30,20,11,.94));color:#f0d9a8;line-height:1.7}
+  #desktop-city-side h2{margin:0 0 6px;color:#ffd76a;font-size:26px;letter-spacing:.14em}
+  #desktop-city-side .sub{color:#e8c476;font-weight:900}
+  #desktop-city-side p{margin:10px 0 0;font-size:13.5px;opacity:.92}
+  .tile{width:60px;height:72px}
+  #hand{gap:10px;padding:14px}
+}
+</style>
+<script>
+(function(){
+  var app=document.getElementById('app'); if(!app) return;
+  /* 訊息紀錄欄（桌面左欄／手機點提示展開） */
+  var log=document.createElement('div'); log.id='msg-log';
+  log.innerHTML='<b>戰況紀錄</b><div class="log-item">提示會排隊短句顯示，不遮戰場。</div>';
+  app.appendChild(log);
+  var history=[];
+  function pushLog(html){
+    var text=String(html).replace(/<[^>]+>/g,'').trim(); if(!text) return;
+    history.unshift(text); history=history.slice(0,8);
+    log.innerHTML='<b>戰況紀錄</b>'+history.map(function(t){return '<div class="log-item">'+t.replace(/</g,'&lt;')+'</div>';}).join('');
+  }
+  /* 主城左欄 */
+  var wrap=document.querySelector('.city-wrap');
+  if(wrap){
+    var side=document.createElement('div'); side.id='desktop-city-side';
+    side.innerHTML='<h2>醜醜龍戰爭</h2><div class="sub">抽字合將・守住城門</div><p id="dcs-progress">戰役進度載入中</p><p>點主城建築逛逛，或從右邊出征世界戰役。電腦版可用滑鼠拖曳合併，戰鬥中 D 抽字、W 開波、P 暫停、F 速度。</p>';
+    wrap.appendChild(side);
+    setInterval(function(){
+      var a=document.getElementById('city-player-sub'),b=document.getElementById('city-cta-sub'),c=document.getElementById('dcs-progress');
+      if(c&&a)c.textContent=(a.textContent||'')+(b?'｜下一關 '+b.textContent:'');
+    },1500);
+  }
+  /* setMsg 排隊：長文拆短句逐句顯示，不疊加遮戰場 */
+  var orig=window.setMsg;
+  if(typeof orig==='function'&&!orig.__queued){
+    var queue=[],showing=false,timer=null;
+    function next(){
+      var m=document.getElementById('msg'); if(!m){showing=false;return;}
+      if(!queue.length){showing=false;timer=setTimeout(function(){m.classList.add('msg-hide');},2600);return;}
+      showing=true;
+      var html=queue.shift();
+      m.innerHTML=html; m.title=m.textContent; m.classList.remove('msg-hide');
+      timer=setTimeout(next, queue.length?1500:2400);
+    }
+    var wrapped=function(html){
+      if(typeof HEADLESS!=='undefined'&&HEADLESS) return;
+      pushLog(html);
+      var parts=String(html).split(/(?<=！)/).map(function(x){return x.trim();}).filter(Boolean);
+      if(!parts.length)parts=[String(html)];
+      /* 最多排 3 句，舊的直接進紀錄不擋畫面 */
+      queue=parts.slice(0,3); clearTimeout(timer); showing=false; next();
+    };
+    wrapped.__queued=true;
+    window.setMsg=wrapped;
+    var msgEl=document.getElementById('msg');
+    if(msgEl)msgEl.addEventListener('click',function(){
+      if(innerWidth>=900){log.scrollIntoView({block:'nearest'});}
+      else{log.style.display=log.style.display==='block'?'none':'block';
+        log.style.cssText=log.style.display==='block'?'display:block;position:absolute;left:10px;right:10px;bottom:120px;z-index:60;max-height:40dvh;overflow-y:auto;padding:10px 12px;border:1.5px solid #a98a58;border-radius:14px;background:rgba(251,245,230,.97);color:#5a4632;font-size:12.5px;line-height:1.55':'display:none';}
+    });
+  }
+})();
+</script>
+<style id="desktop-layout-3">
+@media (min-width:900px) and (min-height:560px){
+  #statusbar{display:flex!important;align-self:start;margin:10px;border-radius:12px;border:1.5px solid #a98a58}
+  #msg-log{align-self:stretch}
+  #desktop-city-side{align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+}
+</style>
+<script>
+(function(){
+  var msg=document.getElementById('msg'),controls=document.getElementById('controls');
+  if(msg&&controls&&msg.parentNode!==controls)controls.insertBefore(msg,controls.firstChild);
+})();
+</script>
 </body>
 </html>
