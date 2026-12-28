@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>醜醜龍戰爭 ART3.1 v40r1 QA</title>
+<style>body{margin:0;background:#1e3d2f;color:#f3e9d2;font-family:system-ui,sans-serif;display:flex;min-height:100dvh;align-items:center;justify-content:center}.box{text-align:center;padding:24px;max-width:360px;width:88%}h1{font-size:24px;margin:0 0 6px;color:#ffd76a}.sub{opacity:.85;font-size:14px;margin-bottom:22px}.bar{height:12px;background:#2a4a3a;border-radius:999px;overflow:hidden;border:1px solid #6b5626}.fill{height:100%;width:0;background:linear-gradient(90deg,#c9a24b,#ffd76a);transition:width .2s}#msg{margin-top:12px;font-size:14px;opacity:.9}.err{color:#ff9a8a}</style></head>
+<body><div class="box"><h1>醜醜龍戰爭 ART 3.1</h1><div class="sub">QA 修復候選 art31-v40r1-repair<br>主城 0/15・無 STABLE・待 Muse B 同案例複驗</div><div class="bar"><div class="fill" id="fill"></div></div><div id="msg">載入中… 0%</div></div>
+<script>
+(function(){var V='art31v40r1repair',N=12,parts=new Array(N),done=0;var fill=document.getElementById('fill'),msg=document.getElementById('msg');
+function prog(){var p=Math.round(done/N*100);fill.style.width=p+'%';msg.textContent='載入中… '+p+'%（首次約16MB，請用 Wi-Fi）';}
+function load(i){return fetch('p'+(i+1)+'.txt?v='+V).then(function(r){if(!r.ok)throw new Error('p'+(i+1)+' '+r.status);return r.text();}).then(function(t){parts[i]=t;done++;prog();});}
+var jobs=[];for(var i=0;i<N;i++)jobs.push(load(i));
+Promise.all(jobs).then(function(){var html=parts.join('');document.open();document.write(html);document.close();}).catch(function(e){msg.className='err';msg.textContent='載入失敗：'+e.message+'，請重新整理';});
+})();
+</script></body></html>

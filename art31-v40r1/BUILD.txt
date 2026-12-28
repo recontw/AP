@@ -1,0 +1,8 @@
+Build: art31-v40r1-repair
+QA path: art31-v40r1/ (immutable repair candidate; do not overwrite while B QA locked)
+Bundle chars: 15693002
+Bundle sha256: 28e28423ebe296cd096a64aa2820c6a11528fdadafcff71e09ba071ebaa47770
+Chunks: 12 x <=1400000 chars
+Source index.html sha256: 4835e0d80e6e1adf4d61867d2893c9762f71887040268d1d9acfbef6d64a395b
+Source npc-sync.mjs sha256: c80503e05626d93c1c21f66b2b76596240f56e9561be671170ee34763d172e5b
+City: 0/15, no STABLE, B v40 FAIL, repair awaiting B re-verify
